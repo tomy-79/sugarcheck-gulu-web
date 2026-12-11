@@ -25695,25 +25695,146 @@ const PixelLifeAudio = (() => {
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Draw player character standing on the grass line
-    var sp = pl.gender === 'P' ? plImgs.charP : plImgs.charL;
-    var charH = 104;
-    var charW = (sp && sp.naturalHeight > 0) ? Math.round((sp.naturalWidth / sp.naturalHeight) * charH) : 50;
-    var px = Math.round(W * 0.52);
-    var py = Math.round(H * 0.85);
+    if (isBad) {
+      // Draw a new pixel-art gravestone with the character's name (no character sprite)
+      var cx = Math.round(W * 0.585);
+      var baseY = Math.round(H * 0.832);
+      var gw = 92;
+      var gh = 78;
+      var gx = cx - Math.floor(gw / 2);
+      var gy = baseY - 16 - gh;
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
-    ctx.beginPath();
-    ctx.ellipse(px, py, 22, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
+      var cOutline = '#262638';
+      var cDark = '#35354A';
+      var cMid = '#4A4C61';
+      var cPanel = '#404257';
+      var cLight = '#6E6C83';
+      var cHi = '#838199';
 
-    if (sp && sp.complete && sp.naturalWidth > 0) {
-      ctx.save();
-      if (isBad) {
-        ctx.filter = 'grayscale(90%) brightness(0.82)';
+      var pxRect = function (x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+      };
+
+      // Ground shadow
+      pxRect(gx - 12, baseY - 2, gw + 24, 6, '#142026');
+
+      // Stepped base plinth
+      pxRect(gx - 10, baseY - 10, gw + 20, 10, cOutline);
+      pxRect(gx - 8, baseY - 8, gw + 16, 6, cMid);
+      pxRect(gx - 8, baseY - 8, gw + 16, 2, cLight);
+      pxRect(gx - 8, baseY - 4, gw + 16, 2, cDark);
+
+      pxRect(gx - 6, baseY - 18, gw + 12, 8, cOutline);
+      pxRect(gx - 4, baseY - 16, gw + 8, 6, cMid);
+      pxRect(gx - 4, baseY - 16, gw + 8, 2, cLight);
+      pxRect(gx - 4, baseY - 12, gw + 8, 2, cDark);
+
+      // Stepped pixel arch body
+      var archSteps = [
+        [12, 2],
+        [8, 2],
+        [6, 2],
+        [4, 2],
+        [2, 4],
+        [0, gh - 12]
+      ];
+      var curY = gy;
+      pxRect(gx + 12, gy - 2, gw - 24, 2, cOutline);
+      for (var i = 0; i < archSteps.length; i++) {
+        var inset = archSteps[i][0];
+        var sh = archSteps[i][1];
+        pxRect(gx + inset - 2, curY, gw - inset * 2 + 4, sh, cOutline);
+        curY += sh;
       }
-      ctx.drawImage(sp, Math.round(px - charW / 2), Math.round(py - charH), charW, charH);
+
+      curY = gy;
+      for (var j = 0; j < archSteps.length; j++) {
+        var in2 = archSteps[j][0];
+        var sh2 = archSteps[j][1];
+        pxRect(gx + in2, curY, gw - in2 * 2, sh2, cMid);
+        if (j === 0) {
+          pxRect(gx + in2, curY, gw - in2 * 2, 2, cHi);
+        } else if (j < 5) {
+          pxRect(gx + in2, curY, 4, sh2, cLight);
+          pxRect(gx + gw - in2 - 4, curY, 4, sh2, cDark);
+        }
+        curY += sh2;
+      }
+
+      // Side bevels
+      pxRect(gx, gy + 12, 4, gh - 12, cLight);
+      pxRect(gx + 2, gy + 12, 2, gh - 12, cMid);
+      pxRect(gx + gw - 4, gy + 12, 4, gh - 12, cDark);
+
+      // Inner recessed stone panel
+      pxRect(gx + 8, gy + 12, gw - 16, gh - 16, cDark);
+      pxRect(gx + 10, gy + 14, gw - 20, gh - 20, cPanel);
+      pxRect(gx + 10, gy + 14, gw - 20, 2, cDark);
+      pxRect(gx + 10, gy + gh - 8, gw - 20, 2, cLight);
+
+      // Small pixel cross
+      pxRect(cx - 2, gy + 17, 4, 10, cDark);
+      pxRect(cx - 5, gy + 20, 10, 4, cDark);
+      pxRect(cx - 1, gy + 18, 2, 8, cLight);
+      pxRect(cx - 4, gy + 21, 8, 2, cLight);
+
+      // Engraved "R.I.P" and divider
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillStyle = '#232334';
+      ctx.fillText('R.I.P', cx + 1, gy + 36);
+      ctx.fillStyle = '#9EA3B8';
+      ctx.fillText('R.I.P', cx, gy + 35);
+
+      pxRect(cx - 22, gy + 44, 44, 2, '#303044');
+
+      // Engraved character name (auto-fit inside headstone width)
+      var charName = (pl && pl.nickname && pl.nickname.trim()) ? pl.nickname.trim() : 'Pemain';
+      if (charName.length > 14) {
+        charName = charName.slice(0, 13) + '...';
+      }
+      var fontSize = 13;
+      var maxTextW = gw - 26;
+      while (fontSize > 8) {
+        ctx.font = 'bold ' + fontSize + 'px monospace';
+        if (ctx.measureText(charName).width <= maxTextW) break;
+        fontSize -= 1;
+      }
+      ctx.fillStyle = '#232334';
+      ctx.fillText(charName, cx + 1, gy + 58);
+      ctx.fillStyle = '#E6EAF5';
+      ctx.fillText(charName, cx, gy + 57);
       ctx.restore();
+
+      // Fresh dirt mound & small pixel flower in front of the new grave
+      pxRect(cx - 28, baseY + 2, 56, 4, '#362218');
+      pxRect(cx - 24, baseY, 48, 4, '#4A3123');
+      pxRect(cx - 18, baseY - 2, 36, 4, '#5E3F2C');
+      pxRect(cx - 10, baseY - 4, 20, 2, '#6E4C36');
+      pxRect(cx + 12, baseY - 8, 2, 6, '#1E7A46');
+      pxRect(cx + 10, baseY - 10, 6, 4, '#E8B4B8');
+      pxRect(cx + 12, baseY - 9, 2, 2, '#FDE68A');
+    } else {
+      // Draw player character standing on the grass line (Good Ending)
+      var sp = pl.gender === 'P' ? plImgs.charP : plImgs.charL;
+      var charH = 104;
+      var charW = (sp && sp.naturalHeight > 0) ? Math.round((sp.naturalWidth / sp.naturalHeight) * charH) : 50;
+      var px = Math.round(W * 0.52);
+      var py = Math.round(H * 0.85);
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 22, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (sp && sp.complete && sp.naturalWidth > 0) {
+        ctx.save();
+        ctx.drawImage(sp, Math.round(px - charW / 2), Math.round(py - charH), charW, charH);
+        ctx.restore();
+      }
     }
 
     // Label banner at top-left
